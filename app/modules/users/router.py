@@ -3,6 +3,8 @@ from fastapi import APIRouter, Depends, Query, status
 from app.core.constants import RoleEnum, StatutEnum
 from app.modules.users.dependencies import get_user_service
 from app.modules.users.schemas import (
+    AffectationCreate,
+    AffectationRead,
     UserCreate,
     UserRead,
     UserStatusUpdate,
@@ -84,3 +86,16 @@ def update_user_status(
     service: UserService = Depends(get_user_service),
 ) -> UserRead:
     return service.update_user_status(user_id, payload)
+
+
+@router.post(
+    "/affectations",
+    response_model=AffectationRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Affecter ou réaffecter un client à un gestionnaire actif",
+)
+def assign_client(
+    payload: AffectationCreate,
+    service: UserService = Depends(get_user_service),
+) -> AffectationRead:
+    return service.assign_client_to_gestionnaire(payload)

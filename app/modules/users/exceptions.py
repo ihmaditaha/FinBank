@@ -35,3 +35,8 @@ class UserBlockedException(BusinessRuleException):
             message=f"L'utilisateur {user_id} est bloqué et ne peut effectuer aucune opération.",
             code="USER_BLOCKED",
         )
+
+
+class InvalidAssignmentException(BusinessRuleException):
+    def __init__(self, message: str) -> None:
+        super().__init__(message=message, code="INVALID_ASSIGNMENT")

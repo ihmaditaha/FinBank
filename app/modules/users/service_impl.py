@@ -1,14 +1,17 @@
 from app.core.constants import RoleEnum, StatutEnum
 from app.modules.users.exceptions import (
     EmailAlreadyExistsException,
+    InvalidAssignmentException,
     RoleNotFoundException,
     UserBlockedException,
     UserNotFoundException,
 )
-from app.modules.users.mapper import to_user_read
+from app.modules.users.mapper import to_affectation_read, to_user_read
 from app.modules.users.models import User
 from app.modules.users.repository import UserRepository
 from app.modules.users.schemas import (
+    AffectationCreate,
+    AffectationRead,
     UserCreate,
     UserRead,
     UserStatusUpdate,
@@ -49,15 +52,18 @@ class UserServiceImpl(UserService):
         self,
         role: RoleEnum | None = None,
         statut: StatutEnum | None = None,
+        gestionnaire_id: int | None = None,
         search: str | None = None,
     ) -> list[UserRead]:
         users= self.repository.list_users(
             role=role,
             statut=statut,
+            gestionnaire_id=gestionnaire_id,
             search=search,
         )
         items = [to_user_read(u) for u in users]
         return items
+
     def update_user(self, user_id: int, payload: UserUpdate) -> UserRead:
         user = self.repository.get_by_id(user_id)
         if user is None:
@@ -86,3 +92,38 @@ class UserServiceImpl(UserService):
         user.statut = payload.statut
         updated = self.repository.update(user)
         return to_user_read(updated)
+
+    def assign_client_to_gestionnaire(self, payload: AffectationCreate) -> AffectationRead:
+        client = self.repository.get_by_id(payload.id_client)
+        if client is None:
+            raise UserNotFoundException(payload.id_client)
+        if client.role.nom != RoleEnum.CLIENT:
+            raise InvalidAssignmentException("L'utilisateur cible doit avoir le rôle CLIENT.")
+
+        gestionnaire = self.repository.get_by_id(payload.id_gestionnaire)
+        if gestionnaire is None:
+            raise UserNotFoundException(payload.id_gestionnaire)
+        if gestionnaire.role.nom != RoleEnum.GESTIONNAIRE:
+            raise InvalidAssignmentException(
+                "L'utilisateur affecté doit avoir le rôle GESTIONNAIRE."
+            )
+        if gestionnaire.statut == StatutEnum.BLOQUE:
+            raise InvalidAssignmentException(
+                "Impossible d'affecter un client à un gestionnaire bloqué."
+            )
+
+        affectation = self.repository.upsert_affectation(
+            client_id=client.id,
+            gestionnaire_id=gestionnaire.id,
+        )
+        return to_affectation_read(affectation)
+
+    def ensure_active_client(self, user_id: int) -> UserRead:
+        user = self.repository.get_by_id(user_id)
+        if user is None:
+            raise UserNotFoundException(user_id)
+        if user.role.nom != RoleEnum.CLIENT:
+            raise InvalidAssignmentException("Seuls les utilisateurs de rôle CLIENT peuvent détenir un compte.")
+        if user.statut == StatutEnum.BLOQUE:
+            raise UserBlockedException(user_id)
+        return to_user_read(user)

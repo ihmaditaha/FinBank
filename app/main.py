@@ -11,7 +11,6 @@ from app.modules.users.router import router as users_router
 
 
 def seed_roles() -> None:
-    """Ensure CLIENT, GESTIONNAIRE, and ADMIN roles exist in the database."""
     db = SessionLocal()
     try:
         for role_enum in RoleEnum:

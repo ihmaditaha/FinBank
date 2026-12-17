@@ -1,3 +1,4 @@
+from datetime import datetime
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from app.core.constants import RoleEnum, StatutEnum
@@ -36,4 +37,18 @@ class UserRead(BaseModel):
     email: EmailStr
     statut: StatutEnum
     role: RoleEnum
+    id_gestionnaire: int | None = None
 
+
+class AffectationCreate(BaseModel):
+    id_client: int = Field(..., gt=0)
+    id_gestionnaire: int = Field(..., gt=0)
+
+
+class AffectationRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    id_client: int
+    id_gestionnaire: int
+    date_affectation: datetime

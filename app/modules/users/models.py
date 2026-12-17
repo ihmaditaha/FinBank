@@ -1,4 +1,5 @@
-from sqlalchemy import Enum as SQLEnum, ForeignKey, Integer, String
+from datetime import datetime, timezone
+from sqlalchemy import DateTime, Enum as SQLEnum, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.constants import RoleEnum, StatutEnum
@@ -29,3 +30,38 @@ class User(Base):
     id_role: Mapped[int] = mapped_column(ForeignKey("roles.id"), nullable=False)
 
     role: Mapped["Role"] = relationship("Role")
+    affectation_client: Mapped["Affectation | None"] = relationship(
+        "Affectation",
+        foreign_keys="Affectation.id_client",
+        back_populates="client",
+        uselist=False,
+    )
+    clients_geres: Mapped[list["Affectation"]] = relationship(
+        "Affectation",
+        foreign_keys="Affectation.id_gestionnaire",
+        back_populates="gestionnaire",
+    )
+
+
+class Affectation(Base):
+    __tablename__ = "affectations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id_client: Mapped[int] = mapped_column(
+        ForeignKey("users.id"), unique=True, nullable=False
+    )
+    id_gestionnaire: Mapped[int] = mapped_column(
+        ForeignKey("users.id"), nullable=False
+    )
+    date_affectation: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+    client: Mapped["User"] = relationship(
+        "User", foreign_keys=[id_client], back_populates="affectation_client"
+    )
+    gestionnaire: Mapped["User"] = relationship(
+        "User", foreign_keys=[id_gestionnaire], back_populates="clients_geres"
+    )
