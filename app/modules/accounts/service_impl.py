@@ -1,6 +1,5 @@
 from decimal import Decimal
-from uuid import uuid4
-
+import random
 from app.core.constants import StatutEnum, TypeCompteEnum
 from app.modules.accounts.exceptions import (
     AccountBlockedException,
@@ -24,10 +23,10 @@ class AccountServiceImpl(AccountService):
         self.repository = repository
         self.user_service = user_service
 
-    def _generate_account_number(self, type_compte: TypeCompteEnum) -> str:
-        prefix = "CR" if type_compte == TypeCompteEnum.COURANT else "EP"
+    def _generate_account_number(self) -> str:
+        random_num = random.randint(10**15, 10**16 - 1)
         while True:
-            candidate = f"MA-{prefix}-{uuid4().hex[:12].upper()}"
+            candidate = f"{random_num}"
             if self.repository.get_by_number(candidate) is None:
                 return candidate
 
@@ -45,7 +44,7 @@ class AccountServiceImpl(AccountService):
             )
 
         compte = Compte(
-            numero_compte=self._generate_account_number(payload.type_compte),
+            numero_compte=self._generate_account_number(),
             solde=Decimal("0.00"),
             type_compte=payload.type_compte,
             statut=StatutEnum.ACTIF,
