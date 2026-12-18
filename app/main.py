@@ -7,6 +7,8 @@ from app.core.database import Base, SessionLocal, engine
 from app.core.exception_handlers import register_exception_handlers
 from app.modules.users.models import Role, RoleEnum
 from app.modules.users.router import router as users_router
+from app.modules.accounts.router import router as accounts_router
+from app.modules.transactions.router import router as transactions_router
 
 
 
@@ -36,8 +38,9 @@ app = FastAPI(
 )
 
 register_exception_handlers(app)
-app.include_router(users_router, prefix="/api/v1")
-
+app.include_router(users_router, prefix=settings.API_V1_PREFIX)
+app.include_router(accounts_router, prefix=settings.API_V1_PREFIX)
+app.include_router(transactions_router, prefix=settings.API_V1_PREFIX)
 
 @app.get("/health", tags=["Health"])
 def health_check() -> dict[str, str]:
