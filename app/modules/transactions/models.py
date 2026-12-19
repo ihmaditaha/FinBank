@@ -23,4 +23,44 @@ class Transaction(Base):
     )
     motif: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
-c
+    depot: Mapped["Depot | None"] = relationship("Depot", back_populates="transaction", uselist=False)
+    retrait: Mapped["Retrait | None"] = relationship("Retrait", back_populates="transaction", uselist=False)
+    virement: Mapped["Virement | None"] = relationship("Virement", back_populates="transaction", uselist=False)
+
+
+class Depot(Base):
+    __tablename__ = "depots"
+
+    id_transaction: Mapped[int] = mapped_column(
+        ForeignKey("transactions.id"), primary_key=True
+    )
+    id_compte: Mapped[int] = mapped_column(ForeignKey("comptes.id"), nullable=False, index=True)
+
+    transaction: Mapped["Transaction"] = relationship("Transaction", back_populates="depot")
+
+
+class Retrait(Base):
+    __tablename__ = "retraits"
+
+    id_transaction: Mapped[int] = mapped_column(
+        ForeignKey("transactions.id"), primary_key=True
+    )
+    id_compte: Mapped[int] = mapped_column(ForeignKey("comptes.id"), nullable=False, index=True)
+
+    transaction: Mapped["Transaction"] = relationship("Transaction", back_populates="retrait")
+
+
+class Virement(Base):
+    __tablename__ = "virements"
+
+    id_transaction: Mapped[int] = mapped_column(
+        ForeignKey("transactions.id"), primary_key=True
+    )
+    id_compte_source: Mapped[int] = mapped_column(
+        ForeignKey("comptes.id"), nullable=False, index=True
+    )
+    id_compte_destination: Mapped[int] = mapped_column(
+        ForeignKey("comptes.id"), nullable=False, index=True
+    )
+
+    transaction: Mapped["Transaction"] = relationship("Transaction", back_populates="virement")
